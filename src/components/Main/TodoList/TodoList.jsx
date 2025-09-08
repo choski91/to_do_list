@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { v4 as uuidv4 } from 'uuid';
 import TodoItem from './TodoItem';
 import data from './data.js';
@@ -17,8 +17,37 @@ const TodoList = () => {
 
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    setItems(data);
+  }, []);
 
-  const paintData = () => items.map((item, index) => <TodoItem data={item} remove={() => removeItem(index)} key={uuidv4()} />)
+  useEffect(() => {
+    if (values.title.trim() === "") return; // si está vacío no arranca
+
+    const timer = setTimeout(() => {
+      setValues({ title: "", description: "" });
+      console.log("Input reseteado tras 20 segundos de inactividad");
+    }, 20000);
+
+    return () => clearTimeout(timer); // limpiar si se escribe algo nuevo
+  }, [values.title]);
+
+  const paintData = () =>
+    items.map((item, index) => (
+      <TodoItem
+        data={item}
+        remove={() => removeItem(index)}
+        toggleDone={() => toggleDone(index)}
+        key={uuidv4()}
+      />
+    ));
+
+  const toggleDone = (i) => {
+    const updatedItems = items.map((item, index) =>
+      index === i ? { ...item, isDone: !item.isDone } : item
+    );
+    setItems(updatedItems);
+  };
 
   const addItem = (new_item) => setItems([...items, new_item]);
   const removeAllItems = () => setItems([]);//decirle que no haya nada en el array
@@ -53,38 +82,38 @@ const TodoList = () => {
     console.log(values);
 
     //VALUES
-    addItem(values)
+    addItem({ ...values, isDone: false });
 
     //limpio el input
     setValues({ title: "", description: "" });
-   
+
     //mensaje temporal
     setMessage("Tarea añadida");
     setTimeout(() => setMessage(""), 5000);
   };
 
 
-return <section>
-  <form onSubmit={handleSubmit}>
-    <label htmlFor="name">Título</label><br />
-    <input type="text" name="title" onChange={handleChange} /><br />
+  return <section>
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="name">Título</label><br />
+      <input type="text" name="title" value={values.title} onChange={handleChange} /><br />
 
-    <label htmlFor="description">Descripción</label><br />
-    <input type="text" name="description" onChange={handleChange} /><br />
+      <label htmlFor="description">Descripción</label><br />
+      <input type="text" name="description" value={values.description} onChange={handleChange} /><br />
 
-    {values.title.trim() !== "" && (
-      <button type="submit">Agregar</button>
-    )}
-  </form>
-  
-  {message && <p>{message}</p>}
+      {values.title.trim() !== "" && (
+        <button type="submit">Agregar</button>
+      )}
+    </form>
 
-  <button onClick={removeAllItems}>Borrar todo</button>
-  <button onClick={resetItems}>Recargar</button>
+    {message && <p>{message}</p>}
 
-  {paintData()}
+    <button onClick={removeAllItems}>Borrar todo</button>
+    <button onClick={resetItems}>Recargar</button>
 
-</section>;
+    {paintData()}
+
+  </section>;
 };
 
 export default TodoList;
